@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@import 'swiper/css';
+@import 'swiper/css/navigation';
+@import 'swiper/css/pagination';
+
+body {
+  font-family: 'Abel', sans-serif;
+}
+
+h3 {
+  font-family: 'Titillium Web', sans-serif;
+}
+
+.Titillium-Web{
+  font-family: 'Titillium Web', sans-serif;
+}
+
+/* All dots: white border, transparent background */
+.swiper-pagination-bullet {
+  background: transparent;
+  border: 1px solid white;
+  opacity: 1;
+  padding: 4px;
+}
+
+/* Active dot: filled white */
+.swiper-pagination-bullet-active {
+  background: white !important;
+}
+
+.font-nunito{
+ font-family: 'Nunito Sans', sans-serif;
+}
+
+.css-yfrx4k-MuiAccordionSummary-content
+{
+  justify-content: space-between !important;
+}
+
+.css-1808mag-MuiPaper-root-MuiAccordion-root.Mui-expanded
+{
+  margin: 0 !important;
+}
+
+.css-1b8uc0m.Mui-expanded
+{
+  width: 100%;
+  justify-content: space-between;
+}
+.css-1b8uc0m
+{
+  justify-content: space-between;
+}
