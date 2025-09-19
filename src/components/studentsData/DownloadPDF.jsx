@@ -161,7 +161,7 @@ export const DownloadPDF = async (student) => {
         logoSize
       );
 
-      const baseURL = "https://osh-training.vercel.app/verification";
+      const baseURL = "https://www.oshtrainings.uk/verification";
       const queryParams = `full_name=${encodeURIComponent(
         student.fullName
       )}&certificate_no=${encodeURIComponent(student.certificateNo)}`;
