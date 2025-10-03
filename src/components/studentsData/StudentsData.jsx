@@ -7,6 +7,7 @@ import StudentForm from "./StudentForm";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { DownloadPDF } from "./DownloadPDF";
+import { DownloadCard } from "./DownloadCard";
 import { useSnackbar } from "../../hooks/useSnackbar";
 
 export default function StudentsData() {
@@ -17,7 +18,7 @@ export default function StudentsData() {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["students"],
     queryFn: async () => {
-     try {
+      try {
         const res = await axios.get("/api/admin/students");
         return res.data.students.map((student, index) => ({
           ...student,
@@ -37,7 +38,7 @@ export default function StudentsData() {
       showSnackbar("Student deleted successfully", "success");
       refetch(); // now accessible
     } catch (err) {
-       showSnackbar("Failed to delete student", "error");
+      showSnackbar("Failed to delete student", "error");
       console.error("Delete failed", err);
     }
   };
@@ -58,7 +59,7 @@ export default function StudentsData() {
     {
       field: "actions",
       headerName: "Actions",
-      width: 300,
+      width: 430,
       renderCell: (params) => (
         <div className="space-x-2">
           <Button
@@ -87,6 +88,15 @@ export default function StudentsData() {
             onClick={() => DownloadPDF(params.row)}
           >
             Download
+          </Button>
+
+          <Button
+            variant="contained"
+            size="small"
+            color="secondary"
+            onClick={() => DownloadCard(params.row)}
+          >
+            Download Card
           </Button>
         </div>
       ),
