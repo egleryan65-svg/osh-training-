@@ -87,7 +87,7 @@ export default function StudentsData() {
             color="success"
             onClick={() => DownloadPDF(params.row)}
           >
-            Download
+            Download Certificate
           </Button>
 
           <Button

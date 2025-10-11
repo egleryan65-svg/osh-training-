@@ -1,225 +1,157 @@
 "use client";
-import jsPDF from "jspdf";
-import QRCode from "qrcode"; // ← import QR code generator
+
+import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import QRCode from "qrcode";
 
 export const DownloadPDF = async (student) => {
-  // Set to A4 size (210mm x 297mm)
-  const doc = new jsPDF({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
-  });
-  const logo = new Image();
-  logo.src = "/pdfLogo.jpg";
-
-  const watermark = new Image();
-  watermark.src = "/logo.png";
-
-  logo.onload = async () => {
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-
-    // === Add watermark logo (centered background) ===
-    const watermarkWidth = 100;
-    const watermarkHeight = 100;
-    const watermarkX = (pageWidth - watermarkWidth) / 2;
-    const watermarkY = (pageHeight - watermarkHeight) / 2;
-
-    doc.setGState(new doc.GState({ opacity: 0.1 }));
-    doc.addImage(
-      watermark,
-      "PNG",
-      watermarkX,
-      watermarkY,
-      watermarkWidth,
-      watermarkHeight
-    );
-    doc.setGState(new doc.GState({ opacity: 1 }));
-
-    // === Draw Border ===
-    doc.setDrawColor(10, 127, 195); // Hex #0A7FC3
-    doc.setLineWidth(1);
-    doc.rect(10, 10, pageWidth - 20, pageHeight - 20); // Padding 10 from all sides
-
-    // === Top Centered Logo ===
-    const imgWidth = 65;
-    const imgHeight = 80;
-    const imgX = (pageWidth - imgWidth) / 2;
-    doc.addImage(logo, "JPEG", imgX, 15, imgWidth, imgHeight);
-
-    // Calculate dynamic positions based on page height
-    const startY = 15 + imgHeight + 15; // Start after logo with some margin
-    const lineSpacing = 12; // Reduced from original to fit better
-    const sectionSpacing = 14; // Spacing between sections
-
-    // === Header & Student Info ===
-    doc.setFont("times", "normal");
-    doc.setFontSize(16);
-    doc.text(
-      "This certificate is proudly presented to",
-      pageWidth / 2,
-      startY,
-      {
-        align: "center",
-      }
+  try {
+    // === 1️⃣ Load PDF Template ===
+    const existingPdfBytes = await fetch("/templates/osh-certificate.pdf").then((res) =>
+      res.arrayBuffer()
     );
 
-    doc.setFont("times", "bold");
-    doc.setFontSize(22);
-    doc.text(student.fullName, pageWidth / 2, startY + lineSpacing + 3, {
-      align: "center",
+    // === 2️⃣ Load PDF Document ===
+    const pdfDoc = await PDFDocument.load(existingPdfBytes);
+    const firstPage = pdfDoc.getPages()[0];
+    const { width, height } = firstPage.getSize();
+
+    console.log(`Certificate PDF dimensions: ${width} x ${height}`);
+
+    // === 3️⃣ Embed Times fonts ===
+    // const font = await pdfDoc.embedFont(StandardFonts.TimesRoman);
+    // const fontBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+
+    // === 4️⃣ Create QR Code for verification link ===
+    const baseURL = "https://www.oshtrainings.uk/verification";
+    const queryParams = `full_name=${encodeURIComponent(
+      student.fullName
+    )}&certificate_no=${encodeURIComponent(student.certificateNo)}`;
+    const qrURL = `${baseURL}?${queryParams}`;
+
+    const qrCodeDataURL = await QRCode.toDataURL(qrURL);
+    const qrImage = await pdfDoc.embedPng(qrCodeDataURL);
+
+    // === 5️⃣ Format date (19 Sep, 2025) ===
+    const rawDate = new Date(student.date);
+    const day = String(rawDate.getDate()).padStart(2, "0");
+    const month = rawDate.toLocaleString("en-US", { month: "short" });
+    const year = rawDate.getFullYear();
+    const formattedDate = `${day} ${month}, ${year}`;
+
+    // === 6️⃣ Text color and styling ===
+    const textColor = rgb(0, 0, 0);
+
+    // === 7️⃣ Full Name (centered)
+    const nameFontSize = 22;
+    const nameTextWidth = fontBold.widthOfTextAtSize(student.fullName, nameFontSize);
+    const nameCenterX = (width - nameTextWidth) / 2;
+    firstPage.drawText(student.fullName, {
+      x: nameCenterX,
+      y: 485,
+      size: nameFontSize,
+      font: fontBold,
+      color: textColor,
     });
 
-    doc.setFont("times", "normal");
-    doc.setFontSize(16);
+    // === 8️⃣ Course Name (auto-wrap if too long, single short line -> y=430) ===
+const courseFontSize = 22;
+const maxTextWidth = width * 0.8; // 80% of page width
 
-    doc.text(
-      "in recognition of their successful completion of",
-      pageWidth / 2,
-      6 + startY + lineSpacing * 2,
-      { align: "center" }
-    );
+// measure full course name width
+const courseTextWidth = fontBold.widthOfTextAtSize(student.courseName, courseFontSize);
 
-    doc.setFont("times", "bold");
-    doc.setFontSize(22);
+// split into lines respecting maxTextWidth (very similar to jsPDF splitTextToSize)
+const words = student.courseName.split(" ");
+let line = "";
+const lines = [];
 
-    const maxWidth = pageWidth * 0.8;
-    const textWidth = doc.getTextWidth(student.courseName);
-    const courseY = 9 + startY + lineSpacing * 3;
+for (let i = 0; i < words.length; i++) {
+  const testLine = line ? line + " " + words[i] : words[i];
+  const testWidth = fontBold.widthOfTextAtSize(testLine, courseFontSize);
+  if (testWidth > maxTextWidth && line !== "") {
+    lines.push(line);
+    line = words[i];
+  } else {
+    line = testLine;
+  }
+}
+if (line) lines.push(line.trim());
 
-    if (textWidth > maxWidth) {
-      // Move to the next line using splitTextToSize
-      const lines = doc.splitTextToSize(student.courseName, maxWidth);
-      doc.text(lines, pageWidth / 2, courseY, {
-        align: "center",
-      });
-    } else {
-      doc.text(student.courseName, pageWidth / 2, courseY, {
-        align: "center",
-      });
-    }
+// determine startY: if single line and fits within maxTextWidth -> use 430, otherwise use original 410
+let startY = 410;
+if (lines.length === 1 && courseTextWidth <= maxTextWidth) {
+  startY = 400;
+}
 
-    doc.setFont("times", "normal");
-    doc.setFontSize(16);
-    doc.text(
-      "a course approved and validated by",
-      pageWidth / 2,
-      12 + startY + lineSpacing * 4,
-      {
-        align: "center",
-      }
-    );
+const lineHeight = courseFontSize + 5;
+lines.forEach((txt, i) => {
+  const textWidth = fontBold.widthOfTextAtSize(txt, courseFontSize);
+  const x = (width - textWidth) / 2;
+  const y = startY - i * lineHeight;
+  firstPage.drawText(txt, {
+    x,
+    y,
+    size: courseFontSize,
+    font: fontBold,
+    color: textColor,
+  });
+});
 
-    doc.setFont("times", "bold");
-    doc.setFontSize(22);
-    doc.text(
-      "OSH Awarding Body United Kingdom",
-      pageWidth / 2,
-      15 + startY + lineSpacing * 5,
-      {
-        align: "center",
-      }
-    );
+    // === 9️⃣ Institute Name (centered)
+    const instituteName = student.institute || "Lead More SMC Pvt Ltd";
+    const instFontSize = 22;
+    const instTextWidth = font.widthOfTextAtSize(instituteName, instFontSize);
+    const instCenterX = (width - instTextWidth) / 2;
+    firstPage.drawText(instituteName, {
+      x: instCenterX,
+      y: 230,
+      size: instFontSize,
+      font: fontBold,
+      color: textColor,
+    });
 
-    doc.setFont("times", "normal");
-    doc.setFontSize(16);
-    doc.text(
-      "is associated with",
-      pageWidth / 2,
-      18 + startY + lineSpacing * 6,
-      { align: "center" }
-    );
+    // === 🔟 Certificate No (bottom-left)
+    firstPage.drawText(student.certificateNo, {
+      x: 100,
+      y: 43,
+      size: 13,
+      font:fontBold,
+      color: textColor,
+    });
 
-    doc.setFont("times", "bold");
-    doc.setFontSize(20);
+    // === 11️⃣ Date (bottom-right)
+    firstPage.drawText(formattedDate, {
+      x: 470,
+      y: 43,
+      size: 12,
+      font:fontBold,
+      color: textColor,
+    });
 
-    doc.text(
-      student.institute ?? "Lead More SMC Pvt Ltd",
-      pageWidth / 2,
-      21 + startY + lineSpacing * 7,
-      { align: "center" }
-    );
+    // === 12️⃣ QR Code (bottom-right)
+    const qrSize = 80;
+    firstPage.drawImage(qrImage, {
+      x: width - qrSize - 70,
+      y: 60,
+      width: qrSize,
+      height: qrSize,
+    });
 
-    // === Bottom Logos, Signature and QR Code ===
+    // === 13️⃣ Save & Download PDF ===
+    const pdfBytes = await pdfDoc.save();
+    const blob = new Blob([pdfBytes], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
 
-    const sideImg = new Image();
-    sideImg.src = "/logo.png";
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${student.fullName}-certificate.pdf`;
+    link.click();
 
-    sideImg.onload = async () => {
-      const logoSize = 25;
-
-      const leftLogoX = 17;
-      // Position bottom elements 30mm from bottom
-      const bottomSectionY = pageHeight - 50;
-
-      doc.addImage(
-        sideImg,
-        "PNG",
-        leftLogoX,
-        bottomSectionY,
-        logoSize,
-        logoSize
-      );
-
-      const baseURL = "https://www.oshtrainings.uk/verification";
-      const queryParams = `full_name=${encodeURIComponent(
-        student.fullName
-      )}&certificate_no=${encodeURIComponent(student.certificateNo)}`;
-      const qrURL = `${baseURL}?${queryParams}`;
-
-      const qrCodeDataURL = await QRCode.toDataURL(qrURL);
-
-      const qrSize = 25;
-      const qrX = pageWidth - qrSize - 25;
-      doc.addImage(qrCodeDataURL, "PNG", qrX, bottomSectionY, qrSize, qrSize);
-
-      const centerX = pageWidth / 2;
-      doc.setFontSize(13);
-      doc.setFont("times", "normal");
-      doc.text("Signed on behalf of OSH", centerX, bottomSectionY - 18, {
-        align: "center",
-      });
-
-      const signatureImg = new Image();
-      signatureImg.src = "/signature.jpg";
-
-      signatureImg.onload = () => {
-        const sigWidth = 30;
-        const sigHeight = 15;
-        const sigX = (pageWidth - sigWidth) / 2;
-        const sigY = bottomSectionY - 13;
-
-        doc.addImage(signatureImg, "JPEG", sigX, sigY, sigWidth, sigHeight);
-
-        doc.setFont("times", "italic");
-        doc.text("Chief Executive", centerX, bottomSectionY + 5, {
-          align: "center",
-        });
-
-        doc.setFont("times", "normal");
-        doc.text("Course Organizer", centerX, pageHeight - 22, {
-          align: "center",
-        });
-
-        // === Footer ===
-        doc.setFontSize(13);
-        doc.text(`Cert No: ${student.certificateNo}`, 18, pageHeight - 15);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(13);
-        doc.text("www.oshtrainings.uk", pageWidth / 2, pageHeight - 15, {
-          align: "center",
-        });
-        const rawDate = new Date(student.date);
-        const day = String(rawDate.getDate()).padStart(2, "0");
-        const month = rawDate.toLocaleString("en-US", { month: "short" }); // e.g., "Jan"
-        const year = rawDate.getFullYear();
-        const formattedDate = `${day} ${month}, ${year}`;
-
-        doc.text(`Date: ${formattedDate}`, pageWidth - 57, pageHeight - 15);
-
-        // === Save PDF ===
-        doc.save(`${student.fullName}-certificate.pdf`);
-      };
-    };
-  };
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    console.error("Error generating PDF:", err);
+  }
 };
