@@ -89,7 +89,7 @@ const Sidebar = () => {
         </div>
       )}
 
-      <div className="absolute bottom-3 md:block hidden">
+      <div className="absolute bottom-[7%] md:block hidden">
         <Button
           onClick={() => mutation.mutate()}
           variant="outlined"

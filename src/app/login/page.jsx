@@ -6,7 +6,7 @@ import axios from "axios";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema } from "../../types/loginSchema";
-import { TextField, Button, Typography } from "@mui/material";
+import { TextField, Button, Typography, CircularProgress } from "@mui/material";
 import { useSnackbar } from "../../hooks/useSnackbar";
 
 export default function AdminLogin() {
@@ -28,12 +28,9 @@ export default function AdminLogin() {
     },
     onSuccess: (data) => {
       snackbar("Logged in successfully", "success");
-
-      // Store role & id locally
       localStorage.setItem("role", data.role);
       localStorage.setItem("email", data.email);
       localStorage.setItem("userId", data.id);
-
       router.push("/admin/students");
     },
     onError: (error) => {
@@ -72,8 +69,19 @@ export default function AdminLogin() {
           helperText={errors.password?.message}
         />
 
-        <Button type="submit" variant="contained" color="primary" fullWidth>
-          Login
+        <Button
+          type="submit"
+          variant="contained"
+          color="primary"
+          fullWidth
+          disabled={mutation.isPending}
+          startIcon={
+            mutation.isPending ? (
+              <CircularProgress size={20} color="inherit" />
+            ) : null
+          }
+        >
+          {mutation.isPending ? "Logging in..." : "Login"}
         </Button>
       </form>
     </div>
