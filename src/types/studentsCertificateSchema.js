@@ -8,7 +8,7 @@ export const studentSchema = z.object({
   date: z.string().min(1, "Date is required"),
   cnic: z
     .string()
-    .min(13, "CNIC/Passport No is required")
+    .min(5, "CNIC/Passport No is required")
     .max(20, "Too long"),
   institute: z.string().min(2, "Institute Name is required"),
 });
