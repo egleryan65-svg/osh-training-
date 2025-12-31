@@ -6,7 +6,7 @@ import QRCode from "qrcode";
 export const DownloadPDF = async (student) => {
   try {
     // === 1️⃣ Load PDF Template ===
-    const existingPdfBytes = await fetch("/templates/osh-certificate.pdf").then((res) =>
+    const existingPdfBytes = await fetch("/templates/osh-certificates.pdf").then((res) =>
       res.arrayBuffer()
     );
 
@@ -50,7 +50,7 @@ const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     const nameCenterX = (width - nameTextWidth) / 2;
     firstPage.drawText(student.fullName, {
       x: nameCenterX,
-      y: 485,
+      y: 480,
       size: nameFontSize,
       font: fontBold,
       color: textColor,
@@ -115,8 +115,8 @@ lines.forEach((txt, i) => {
 
     // === 🔟 Certificate No (bottom-left)
     firstPage.drawText(student.certificateNo, {
-      x: 100,
-      y: 43,
+      x: 103,
+      y: 35,
       size: 13,
       font:fontBold,
       color: textColor,
@@ -124,8 +124,8 @@ lines.forEach((txt, i) => {
 
     // === 11️⃣ Date (bottom-right)
     firstPage.drawText(formattedDate, {
-      x: 470,
-      y: 43,
+      x: 488,
+      y: 36,
       size: 12,
       font:fontBold,
       color: textColor,

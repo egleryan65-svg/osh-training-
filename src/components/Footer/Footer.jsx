@@ -12,7 +12,7 @@ const Footer = () => {
         <div className="md:w-[50%] pl-3">
           <Image
             className="mb-5"
-            src="/logo.png"
+            src="/logos.png"
             width={85}
             height={85}
             alt="Footer - logo"

@@ -40,7 +40,7 @@ const Navbar = () => {
         <div className="">
           <Link href="/">
             <Image
-              src="/logo.png"
+              src="/logos.png"
               width={100}
               height={100}
               alt="Navbar - Logo"
