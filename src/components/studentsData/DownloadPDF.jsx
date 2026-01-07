@@ -134,8 +134,8 @@ lines.forEach((txt, i) => {
     // === 12️⃣ QR Code (bottom-right)
     const qrSize = 80;
     firstPage.drawImage(qrImage, {
-      x: width - qrSize - 70,
-      y: 60,
+      x: width - qrSize - 40,
+      y: 45,
       width: qrSize,
       height: qrSize,
     });
