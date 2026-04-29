@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 export const DownloadCard = async (student) => {
     try {
         // === 1. Fetch PDF Template from public folder ===
-        const existingPdfBytes = await fetch("/templates/osh_card.pdf").then((res) =>
+        const existingPdfBytes = await fetch("/templates/OSH_CARD_FOR_PDF.pdf").then((res) =>
             res.arrayBuffer()
         );
 
@@ -52,7 +52,7 @@ export const DownloadCard = async (student) => {
         const white = rgb(1, 1, 1);
 
         // Calculate text width
-        const fontSize = 9;
+        const fontSize = 7;
         const textWidth = font.widthOfTextAtSize(student.courseName, fontSize);
 
         // Center horizontally within the whole page
@@ -84,8 +84,8 @@ export const DownloadCard = async (student) => {
         });
 
         firstPage.drawText(student.certificateNo, {
-            x: 370,
-            y: 592.4,
+            x: 367,
+            y: 588,
             size: 9,
             font,
             color: textColor,

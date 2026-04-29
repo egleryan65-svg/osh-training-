@@ -8,7 +8,10 @@ import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { DownloadPDF } from "./DownloadPDF";
 import { DownloadCard } from "./DownloadCard";
+import { PrintCard } from "./PrintCard"
 import { useSnackbar } from "../../hooks/useSnackbar";
+import { FaEdit, FaTrash, FaDownload, FaIdCard, FaPrint } from "react-icons/fa";
+import { Tooltip, IconButton } from "@mui/material";
 
 export default function StudentsData() {
   const showSnackbar = useSnackbar();
@@ -57,59 +60,63 @@ export default function StudentsData() {
     { field: "cnic", headerName: "CNIC/Passport No", width: 180 },
     { field: "institute", headerName: "Institute", width: 150 },
     {
-      field: "actions",
-      headerName: "Actions",
-      width: 430,
-      renderCell: (params) => (
-        <div className="space-x-2">
-          <Button
-            variant="contained"
-            size="small"
-            color="primary"
-            onClick={() => {
-              setSelectedStudent(params.row); // pass student to edit
-              setShowForm(true); // show the form
-            }}
-          >
-            Edit
-          </Button>
-          <Button
-            variant="contained"
-            size="small"
-            color="error"
-            onClick={() => handleDelete(params.row.id)}
-          >
-            Delete
-          </Button>
-          <Button
-            variant="contained"
-            size="small"
-            color="success"
-            onClick={() => DownloadPDF(params.row)}
-          >
-            Download Certificate
-          </Button>
+  field: "actions",
+  headerName: "Actions",
+  width: 200, 
+  renderCell: (params) => (
+    <div className="flex gap-1">
+      
+      <Tooltip title="Edit">
+        <IconButton
+          color="primary"
+          onClick={() => {
+            setSelectedStudent(params.row);
+            setShowForm(true);
+          }}
+        >
+          <FaEdit size={16} />
+        </IconButton>
+      </Tooltip>
 
-          <Button
-            variant="contained"
-            size="small"
-            color="secondary"
-            onClick={() => DownloadCard(params.row)}
-          >
-            Download Card
-          </Button>
+      <Tooltip title="Delete">
+        <IconButton
+          color="error"
+          onClick={() => handleDelete(params.row.id)}
+        >
+          <FaTrash size={16} />
+        </IconButton>
+      </Tooltip>
 
-          <Button
-            variant="contained"
-            size="small"
-            color="secondary"
-            onClick={() => DownloadCard(params.row)}
-          >
-            Download Card
-          </Button>
-        </div>
-      ),
-    },
+      <Tooltip title="Download Certificate">
+        <IconButton
+          color="success"
+          onClick={() => DownloadPDF(params.row)}
+        >
+          <FaDownload size={16} />
+        </IconButton>
+      </Tooltip>
+
+      <Tooltip title="Download Card">
+        <IconButton
+          color="secondary"
+          onClick={() => DownloadCard(params.row)}
+        >
+          <FaIdCard size={16} />
+        </IconButton>
+      </Tooltip>
+
+      <Tooltip title="Print Card">
+        <IconButton
+          color="default"
+          onClick={() => PrintCard(params.row)}
+        >
+          <FaPrint size={16} />
+        </IconButton>
+      </Tooltip>
+
+    </div>
+  ),
+}
   ];
 
   return (
